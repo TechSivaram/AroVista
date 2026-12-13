@@ -3,7 +3,6 @@ import {
   FileText,
   LayoutDashboard,
   UserRound,
-  HeartPulse,
   ShieldCheck,
   LogOut,
   Settings,
@@ -78,13 +77,8 @@ export default function AppShell() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">
-            <HeartPulse size={22} />
-          </div>
-          <div>
-            <strong>AroVista</strong>
-            <span>SMART on FHIR</span>
-          </div>
+          <div className="brand-mark"><img src="/arovista-app-icon.webp" alt="" /></div>
+          <div className="brand-copy"><strong>AroVista</strong><span>SMART on FHIR</span></div>
         </div>
         <div className="nav-label">WORKSPACE</div>
         <nav className="nav-list" aria-label="Main navigation">
@@ -152,13 +146,8 @@ export default function AppShell() {
       <main className="main-area">
         <header className="topbar">
           <div className="mobile-brand">
-            <div className="brand-mark">
-              <HeartPulse size={22} />
-            </div>
-            <div>
-              <strong>AroVista</strong>
-              <span>SMART on FHIR</span>
-            </div>
+            <div className="brand-mark"><img src="/arovista-app-icon.webp" alt="" /></div>
+            <div className="brand-copy"><strong>AroVista</strong><span>SMART on FHIR</span></div>
           </div>
           <div className="topbar-context">
             <span className="status-dot" /> Development environment
