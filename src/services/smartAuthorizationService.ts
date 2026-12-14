@@ -163,7 +163,18 @@ function requireHttpUrl(value: string | undefined, field: string): string {
 export async function startStandaloneLaunch(): Promise<void> {
   await beginAuthorization({
     fhirBaseUrl: appConfig.fhirBaseUrl,
-    scope: "openid launch/patient user/Patient.rs patient/*.rs",
+    scope: [
+      "openid",
+      "launch/patient",
+      "user/Patient.rs",
+      "user/Observation.rs",
+      "user/DiagnosticReport.rs",
+      "user/Organization.rs",
+      "user/Specimen.rs",
+      "user/Practitioner.rs",
+      "user/PractitionerRole.rs",
+      "user/Provenance.rs",
+    ].join(" "),
     launchMode: "standalone",
   });
 }
@@ -185,7 +196,7 @@ export async function startEhrLaunch(
   }
   await beginAuthorization({
     fhirBaseUrl,
-    scope: "launch openid patient/*.rs",
+    scope: "launch openid patient/*.rs user/Organization.rs user/Specimen.rs user/Practitioner.rs user/PractitionerRole.rs user/Provenance.rs",
     launchHandle,
     launchMode: "ehr",
   });

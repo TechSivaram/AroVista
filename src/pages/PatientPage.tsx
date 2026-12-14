@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, ChevronDown, LoaderCircle, Search, UserRound } from "lucide-react";
 import PageHeader from "../components/ui/PageHeader";
 import { getStoredLaunchContext } from "../services/smartAuthorizationService";
+import { setSelectedPatientId } from "../services/fhirClinicalService";
 import {
   getPatientDisplayName,
   loadMorePatients,
@@ -78,6 +79,7 @@ export default function PatientPage() {
 
   useEffect(() => {
     if (patientId) {
+      setSelectedPatientId(patientId);
       setLoading(true);
       setError(null);
       readPatient(patientId)
