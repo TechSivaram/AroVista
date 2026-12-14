@@ -1,4 +1,4 @@
-import { getStoredLaunchContext, getStoredSmartTokens } from "./smartAuthorizationService";
+import { getStoredLaunchContext, getStoredSmartTokens, handleSmartSessionExpired } from "./smartAuthorizationService";
 
 export type FhirCoding = { system?: string; code?: string; display?: string };
 export type FhirCodeableConcept = { text?: string; coding?: FhirCoding[] };
@@ -89,7 +89,10 @@ async function request<T>(url: URL): Promise<T> {
   const body = await response.json().catch(() => null) as (T & { issue?: Array<{ diagnostics?: string }> }) | null;
   if (!response.ok) {
     const diagnostics = body && "issue" in body ? body.issue?.map((item) => item.diagnostics).filter(Boolean).join("; ") : "";
-    if (response.status === 401) throw new Error("FHIR authorization failed (401). Your SMART session may have expired.");
+    if (response.status === 401) {
+      handleSmartSessionExpired();
+      throw new Error("Your SMART session expired. Redirecting to sign-in…");
+    }
     if (response.status === 403) throw new Error("Access denied (403). Check that the SMART token includes permission to read this resource.");
     throw new Error(diagnostics || `FHIR request failed with HTTP ${response.status}.`);
   }

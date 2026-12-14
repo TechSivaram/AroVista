@@ -35,6 +35,7 @@ const CONTEXT_KEY = "AroVista.smart.launch-context";
 const LOGOUT_STATE_KEY = "AroVista.smart.logout-state";
 const SMART_SESSION_CHANGED_EVENT = "AroVista:smart-session-changed";
 let callbackInFlight: Promise<SmartTokenResponse> | null = null;
+let sessionExpiryHandling = false;
 
 function notifySmartSessionChanged(): void {
   window.dispatchEvent(new Event(SMART_SESSION_CHANGED_EVENT));
@@ -480,6 +481,36 @@ export function completeStandaloneLogoutFromRedirect(): boolean {
     `${window.location.pathname}${window.location.hash}`,
   );
   return true;
+}
+
+
+/**
+ * Called when a FHIR request proves that the current SMART access token is no
+ * longer accepted. Standalone sessions are sent straight back through SMART
+ * authorization. EHR-launched sessions return to the app entry page so the
+ * user can relaunch from the EHR (the original launch handle may be one-time).
+ */
+export function handleSmartSessionExpired(): void {
+  if (sessionExpiryHandling) return;
+  sessionExpiryHandling = true;
+
+  const context = getStoredLaunchContext();
+  const shouldRestartStandalone = !context || context.launchMode === "standalone";
+  clearSmartSession();
+  sessionStorage.removeItem("AroVista.selected-patient-id");
+
+  if (shouldRestartStandalone) {
+    // Re-enter the registered SMART authorization flow instead of leaving the
+    // user on a clinical page with a stale-session error.
+    startStandaloneLaunch().catch(() => {
+      window.location.assign("/?session=expired");
+    });
+    return;
+  }
+
+  // An EHR launch handle is generally short-lived/one-time-use. Do not replay
+  // it or silently convert the patient-bound launch into a standalone session.
+  window.location.assign("/?session=expired&ehr=1");
 }
 
 export function clearSmartSession(): void {

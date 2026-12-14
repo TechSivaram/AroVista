@@ -22,6 +22,8 @@ export default function OverviewPage() {
   );
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
+  const sessionExpired = new URLSearchParams(window.location.search).get("session") === "expired";
+  const ehrSessionExpired = new URLSearchParams(window.location.search).get("ehr") === "1";
 
   // Overview is rendered through React Router's Outlet. Refresh its own
   // session-derived UI when the SMART service announces login/logout changes;
@@ -60,6 +62,13 @@ export default function OverviewPage() {
 
   return (
     <>
+      {sessionExpired && (
+        <div className="launch-error" role="alert" style={{ marginBottom: 20 }}>
+          Your SMART session has expired. {ehrSessionExpired
+            ? "Please relaunch AroVista from your EHR, or start a new standalone sign-in below."
+            : "Please sign in again to continue."}
+        </div>
+      )}
       <PageHeader
         title="Clinical overview"
         description="Connect through your EHR launch or start a standalone SMART session."

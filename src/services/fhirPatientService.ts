@@ -1,5 +1,5 @@
 import { appConfig } from "../config/appConfig";
-import { getStoredLaunchContext, getStoredSmartTokens } from "./smartAuthorizationService";
+import { getStoredLaunchContext, getStoredSmartTokens, handleSmartSessionExpired } from "./smartAuthorizationService";
 
 export type FhirHumanName = {
   text?: string;
@@ -68,7 +68,10 @@ async function requestFhir<T>(url: URL): Promise<T> {
     const diagnostics = body && "issue" in body
       ? body.issue?.map((issue) => issue.diagnostics).filter(Boolean).join("; ")
       : "";
-    if (response.status === 401) throw new Error("FHIR authorization failed (401). Your SMART session may have expired.");
+    if (response.status === 401) {
+      handleSmartSessionExpired();
+      throw new Error("Your SMART session expired. Redirecting to sign-in…");
+    }
     if (response.status === 403) {
       const grantedScopes = getStoredSmartTokens()?.scope || "not returned by the token endpoint";
       const detail = diagnostics ? ` Server details: ${diagnostics}` : "";
