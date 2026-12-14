@@ -73,3 +73,10 @@ npm run build
 ### EHR launch OIDC scope note
 
 The EHR-initiated authorization request includes `openid` alongside `launch` and FHIR resource scopes. This is required when the authorization request uses the OIDC `claims` parameter.
+
+
+## EHR launch troubleshooting
+
+For an EHR launch, `launch` is an opaque launch handle issued by the EHR; it is not inherently a FHIR Patient ID. AroVista sends that handle unchanged to the authorization endpoint and expects the token response to include the SMART `patient` context claim. The app must not infer patient context from the launch handle.
+
+Each new launch now clears any prior access token, launch context, and locally selected patient before starting authorization. If the token response omits `patient`, the EHR launch remains without patient context and AroConnex/TSCloak must be configured to resolve the supplied launch handle to the selected patient.

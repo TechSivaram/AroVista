@@ -12,6 +12,12 @@ type OpenIdConfiguration = {
   end_session_endpoint?: string;
 };
 
+type ResolvedLaunchContext = {
+  launch?: string;
+  patientId?: string;
+  encounterId?: string;
+};
+
 export type SmartTokenResponse = {
   access_token: string;
   token_type: string;
@@ -101,6 +107,13 @@ async function beginAuthorization(options: {
   launchHandle?: string;
   launchMode: "standalone" | "ehr";
 }): Promise<void> {
+  // A new SMART launch must never inherit a previous user's/patient's browser context.
+  // In particular, an old selected-patient value must not be used when an EHR
+  // launch returns without a patient claim.
+  sessionStorage.removeItem(STORAGE_KEY);
+  sessionStorage.removeItem(CONTEXT_KEY);
+  sessionStorage.removeItem("AroVista.selected-patient-id");
+
   const smart = await readSmartConfiguration(options.fhirBaseUrl);
   const authorizationEndpoint = requireHttpUrl(
     smart.authorization_endpoint,
@@ -202,6 +215,45 @@ export async function startEhrLaunch(
   });
 }
 
+/**
+ * Resolves the initial EHR launch context.
+ *
+ * For now, the launch claim is treated as the patient identifier as requested.
+ * Replace this implementation later with the AroConnex context-resolution call.
+ * Decoding the JWT payload here does not validate its signature; the FHIR
+ * resource server must still validate the access token before granting access.
+ */
+async function resolveLaunchContext(
+  accessToken: string,
+): Promise<ResolvedLaunchContext> {
+  const tokenParts = accessToken.split(".");
+  if (tokenParts.length !== 3 || !tokenParts[1]) {
+    throw new Error("The EHR access token is not a valid JWT.");
+  }
+
+  const base64 = tokenParts[1]
+    .replace(/-/g, "+")
+    .replace(/_/g, "/")
+    .padEnd(Math.ceil(tokenParts[1].length / 4) * 4, "=");
+
+  let claims: { launch?: unknown };
+  try {
+    claims = JSON.parse(atob(base64)) as { launch?: unknown };
+  } catch {
+    throw new Error("The EHR access token contains an unreadable JWT payload.");
+  }
+
+  if (typeof claims.launch !== "string" || !claims.launch.trim()) {
+    throw new Error("The EHR access token does not contain a launch claim.");
+  }
+
+  return {
+    launch: claims.launch,
+    patientId: claims.launch,
+    encounterId: undefined,
+  };
+}
+
 export function completeAuthorizationCallback(
   search: string,
 ): Promise<SmartTokenResponse> {
@@ -291,15 +343,21 @@ async function completeAuthorizationCallbackCore(
     );
   }
 
+  const launchMode = transaction.launchMode ?? "standalone";
+  const resolvedContext =
+    launchMode === "ehr"
+      ? await resolveLaunchContext(payload.access_token)
+      : undefined;
+
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   sessionStorage.setItem(
     CONTEXT_KEY,
     JSON.stringify({
       fhirBaseUrl: transaction.fhirBaseUrl ?? appConfig.fhirBaseUrl,
-      launchMode: transaction.launchMode ?? "standalone",
-      launchHandle: transaction.launchHandle,
-      patientId: payload.patient,
-      encounterId: payload.encounter,
+      launchMode,
+      launchHandle: resolvedContext?.launch ?? transaction.launchHandle,
+      patientId: resolvedContext?.patientId ?? payload.patient,
+      encounterId: resolvedContext?.encounterId ?? payload.encounter,
     }),
   );
   sessionStorage.removeItem(TRANSACTION_KEY);

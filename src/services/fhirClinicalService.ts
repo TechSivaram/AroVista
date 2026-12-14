@@ -55,6 +55,11 @@ export function setSelectedPatientId(patientId: string): void {
 }
 export function getActivePatientId(): string | null {
   const context = getStoredLaunchContext();
+  if (context?.launchMode === "ehr") {
+    // An EHR launch is bound to the patient returned by the authorization
+    // server. Never fall back to a patient selected in an earlier session.
+    return context.patientId || null;
+  }
   return context?.patientId || sessionStorage.getItem(SELECTED_PATIENT_KEY);
 }
 

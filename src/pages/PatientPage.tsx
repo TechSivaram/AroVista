@@ -92,8 +92,13 @@ export default function PatientPage() {
         .finally(() => setLoading(false));
       return;
     }
-    if (isEhrLaunch && launchContext?.patientId) {
-      navigate(`/patient/${encodeURIComponent(launchContext.patientId)}`, { replace: true });
+    if (isEhrLaunch) {
+      if (launchContext.patientId) {
+        navigate(`/patient/${encodeURIComponent(launchContext.patientId)}`, { replace: true });
+      }
+      // An EHR launch is not a standalone patient-picker session. If the
+      // authorization server did not return a patient claim, stop here rather
+      // than issuing an unauthorized Patient search that commonly returns 403.
       return;
     }
     const searchParams = new URLSearchParams(location.search);

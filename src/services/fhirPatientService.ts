@@ -1,5 +1,5 @@
 import { appConfig } from "../config/appConfig";
-import { getStoredSmartTokens } from "./smartAuthorizationService";
+import { getStoredLaunchContext, getStoredSmartTokens } from "./smartAuthorizationService";
 
 export type FhirHumanName = {
   text?: string;
@@ -44,7 +44,9 @@ function getAccessToken(): string {
 }
 
 function fhirUrl(pathOrUrl: string): URL {
-  const base = new URL(`${appConfig.fhirBaseUrl}/`);
+  const launchContext = getStoredLaunchContext();
+  const configuredBaseUrl = launchContext?.fhirBaseUrl || appConfig.fhirBaseUrl;
+  const base = new URL(`${configuredBaseUrl.replace(/\/+$/, "")}/`);
   const url = new URL(pathOrUrl, base);
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname.replace(/\/$/, "") + "/")) {
     throw new Error("The FHIR server returned a link outside the configured FHIR base URL. The request was blocked.");
@@ -67,7 +69,11 @@ async function requestFhir<T>(url: URL): Promise<T> {
       ? body.issue?.map((issue) => issue.diagnostics).filter(Boolean).join("; ")
       : "";
     if (response.status === 401) throw new Error("FHIR authorization failed (401). Your SMART session may have expired.");
-    if (response.status === 403) throw new Error("Access denied (403). The token may not have permission to search or read Patient resources.");
+    if (response.status === 403) {
+      const grantedScopes = getStoredSmartTokens()?.scope || "not returned by the token endpoint";
+      const detail = diagnostics ? ` Server details: ${diagnostics}` : "";
+      throw new Error(`Access denied (403) while requesting ${url.pathname}. Verify that the issued SMART token grants Patient read/search access and that the FHIR server accepts this token. Granted scopes: ${grantedScopes}.${detail}`);
+    }
     throw new Error(diagnostics || `FHIR request failed with HTTP ${response.status}.`);
   }
   if (!body || typeof body !== "object") throw new Error("The FHIR server returned an empty or invalid JSON response.");
