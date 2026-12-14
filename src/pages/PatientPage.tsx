@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, ChevronDown, LoaderCircle, Search, UserRound } from "lucide-react";
 import PageHeader from "../components/ui/PageHeader";
 import { getStoredLaunchContext } from "../services/smartAuthorizationService";
@@ -48,23 +48,27 @@ function PatientSummary({ patient }: { patient: FhirPatient }) {
 export default function PatientPage() {
   const { patientId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const launchContext = useMemo(() => getStoredLaunchContext(), []);
   const isEhrLaunch = launchContext?.launchMode === "ehr";
   const [patient, setPatient] = useState<FhirPatient | null>(null);
   const [patients, setPatients] = useState<FhirPatient[]>([]);
   const [nextUrl, setNextUrl] = useState<string | undefined>();
   const [total, setTotal] = useState<number | undefined>();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("name:contains") || params.get("name") || "";
+  });
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadList = useCallback(async (name: string) => {
+  const loadList = useCallback(async (search: string | URLSearchParams) => {
     setLoading(true);
     setError(null);
     setPatient(null);
     try {
-      const result = await searchPatients(name);
+      const result = await searchPatients(search);
       setPatients(result.patients);
       setTotal(result.total);
       setNextUrl(result.nextUrl);
@@ -92,12 +96,18 @@ export default function PatientPage() {
       navigate(`/patient/${encodeURIComponent(launchContext.patientId)}`, { replace: true });
       return;
     }
-    void loadList("");
-  }, [patientId, isEhrLaunch, launchContext, navigate, loadList]);
+    const searchParams = new URLSearchParams(location.search);
+    setQuery(searchParams.get("name:contains") || searchParams.get("name") || "");
+    void loadList(searchParams);
+  }, [patientId, isEhrLaunch, launchContext, navigate, loadList, location.search]);
 
   async function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await loadList(query);
+    const searchParams = new URLSearchParams(location.search);
+    searchParams.delete("name");
+    searchParams.set("name:contains", query.trim());
+    await loadList(searchParams);
+    navigate({ pathname: location.pathname, search: searchParams.toString() }, { replace: true });
   }
 
   async function showMore() {

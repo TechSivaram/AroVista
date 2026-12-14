@@ -2368,3 +2368,173 @@ body {
 .report-reference-range{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:0 0 5px}
 .report-reference-range-note{display:block;color:#46564d;font-size:10px;font-weight:600;line-height:1.35;white-space:normal}
 @media print{.report-reference-range-note{color:#26382e!important}}
+
+/* PDF pagination fix: never keep a multi-page report section on one page. */
+@media print {
+  .report-detail-backdrop {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .report-print-sheet {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* Large containers must be allowed to flow naturally across pages. */
+  .print-report-table-wrap,
+  .print-report-table,
+  .lab-report-patient-grid,
+  .lab-report-signoff,
+  .print-report-conclusion,
+  .print-report-attachments,
+  .print-report-footer {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .print-report-table-wrap { display: block !important; overflow: visible !important; }
+  .print-report-table thead { display: table-header-group !important; }
+  .print-report-table tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+
+  /* Keep only compact branding elements together; don't force whole sections. */
+  .lab-report-brandbar,
+  .lab-report-ribbon,
+  .print-report-header,
+  .lab-report-section-heading,
+  .report-code-strip {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .lab-report-patient-grid section,
+  .lab-report-signoff > div {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
+
+/* Fix Chrome print preview: override the higher-specificity body * visibility rule. */
+@media print {
+  body .report-detail-backdrop,
+  body .report-detail-backdrop * {
+    visibility: visible !important;
+  }
+}
+
+/* Final print layout: print only the selected report, not the application shell. */
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+
+  html, body, #root,
+  .app-shell, .main-area, .page-content,
+  .report-workspace {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    position: static !important;
+    transform: none !important;
+    background: #fff !important;
+  }
+
+  .sidebar, .mobile-bottom-nav, .topbar,
+  .page-header, .active-patient-context,
+  .report-filters, .report-heading, .report-list,
+  .report-detail-toolbar {
+    display: none !important;
+  }
+
+  .report-detail-backdrop {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .report-print-sheet {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Let every report section flow; avoid orphaned branding-only pages. */
+  .report-print-sheet > *,
+  .lab-report-brandbar, .lab-report-ribbon,
+  .print-report-header, .lab-report-patient-grid,
+  .lab-report-section-heading, .report-code-strip,
+  .print-report-table-wrap, .print-report-conclusion,
+  .lab-report-signoff, .lab-report-signoff > div,
+  .print-report-footer, .print-report-attachments {
+    break-before: auto !important;
+    page-break-before: auto !important;
+    break-after: auto !important;
+    page-break-after: auto !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .lab-report-brandbar {
+    grid-template-columns: 48px minmax(0, 1fr) auto !important;
+    gap: 10px !important;
+    padding: 0 0 10px !important;
+    margin: 0 0 8px !important;
+  }
+  .lab-report-logo, .lab-report-mark {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .lab-report-brand > strong { font-size: 17px !important; }
+  .lab-report-brand > span { font-size: 10px !important; }
+  .lab-report-brand > small { font-size: 8px !important; }
+  .lab-report-brand-contact { font-size: 8px !important; }
+  .lab-report-brand-contact strong { font-size: 13px !important; }
+  .lab-report-ribbon { margin: 0 0 10px !important; padding: 6px 9px !important; }
+  .print-report-header { margin: 0 0 8px !important; }
+  .lab-report-patient-grid { margin: 8px 0 12px !important; }
+  .lab-report-patient-grid section { padding: 8px !important; gap: 3px !important; }
+  .report-code-strip { margin: 8px 0 12px !important; padding: 9px 12px !important; }
+  .lab-report-section-heading { margin: 12px 0 7px !important; }
+  .print-report-table-wrap { display: block !important; width: 100% !important; overflow: visible !important; }
+  .print-report-table { width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; font-size: 8.5pt !important; }
+  .print-report-table thead { display: table-header-group !important; }
+  .print-report-table tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+  .print-report-table th, .print-report-table td { padding: 6px 7px !important; overflow-wrap: anywhere !important; }
+  .print-report-conclusion { margin-top: 10px !important; padding: 10px 12px !important; }
+  .lab-report-signoff { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; margin-top: 16px !important; padding: 10px 0 !important; min-height: 0 !important; }
+  .lab-report-signoff > div { min-height: 0 !important; }
+  .print-report-footer { margin-top: 12px !important; padding-top: 8px !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+}

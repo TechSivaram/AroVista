@@ -88,11 +88,24 @@ function parsePatientBundle(bundle: FhirBundle): PatientSearchPage {
   };
 }
 
-export async function searchPatients(name = ""): Promise<PatientSearchPage> {
+export async function searchPatients(search: string | URLSearchParams = ""): Promise<PatientSearchPage> {
   const url = fhirUrl("Patient");
   url.searchParams.set("_count", "30");
   url.searchParams.set("_sort", "name");
-  if (name.trim()) url.searchParams.set("name", name.trim());
+
+  // Accept standard FHIR search parameters, including modifiers such as
+  // name:contains, as supplied in a URL like:
+  // /Patient?name:contains=Maya&gender=female
+  const params = typeof search === "string"
+    ? new URLSearchParams(search.trim() ? { "name:contains": search.trim() } : {})
+    : search;
+
+  params.forEach((value, key) => {
+    if (key && value.trim() && key !== "_count" && key !== "_sort" && key !== "_include" && key !== "_revinclude") {
+      url.searchParams.set(key, value.trim());
+    }
+  });
+
   return parsePatientBundle(await requestFhir<FhirBundle>(url));
 }
 
